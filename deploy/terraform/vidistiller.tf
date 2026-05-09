@@ -1,7 +1,7 @@
 # Provision vidistiller-prod on node03-antares
 # Provider: bpg/proxmox ~> 0.74 (same as synod)
 # Clone from Ubuntu 24.04 cloud-init template (VM 9001 on node03-antares)
-# IP: 192.0.2.10 — same subnet as current LXC (192.0.2.10), direct internet
+# IP: 192.0.2.10 (deprecated LXC at 192.0.2.10 lives on the same subnet)
 
 terraform {
   required_version = ">= 1.5.0"
