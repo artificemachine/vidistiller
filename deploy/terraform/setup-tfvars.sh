@@ -47,9 +47,9 @@ vm_disk_size = 80
 vm_storage   = "local-lvm"
 vm_bridge    = "vmbr0"
 
-vm_ip     = "198.51.100.112"
+vm_ip     = "192.0.2.10"
 vm_prefix = 16
-gateway   = "198.51.100.103"
+gateway   = "192.0.2.10"
 
 ssh_public_key = "$SSH_KEY"
 DYNAMIC
