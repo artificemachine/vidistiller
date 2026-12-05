@@ -7,12 +7,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "type-check": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "NODE_PATH=./node_modules playwright test --config=../e2e/playwright.config.ts",
-    "test:e2e:ui": "NODE_PATH=./node_modules playwright test --config=../e2e/playwright.config.ts --ui"
+    "test:e2e:ui": "NODE_PATH=./node_modules playwright test --config=../e2e/playwright.config.ts --ui",
+    "prebuild": "npm run lint"
   },
   "dependencies": {
     "@sentry/nextjs": "^11.23.0",
@@ -38,8 +39,8 @@
     "@vitejs/plugin-react": "^4.7.0",
     "axios-mock-adapter": "^2.1.0",
     "esbuild": "^0.28.0",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "^15.5.21",
+    "eslint": "^10.16.0",
+    "eslint-config-next": "^16.5.0",
     "jsdom": "^29.1.1",
     "postcss": "^8.5.10",
     "tailwindcss": "^4.3.3",
@@ -49,6 +50,9 @@
   },
   "overrides": {
     "postcss": "^8.5.10",
-    "sharp": "^0.35.0"
+    "sharp": "^0.35.0",
+    "eslint-plugin-react": "npm:@eslintplugin/eslint-plugin-react@0.1.0",
+    "eslint-plugin-jsx-a11y": "npm:@eslintplugin/eslint-plugin-jsx-a11y@0.1.0",
+    "eslint-plugin-import": "npm:eslint-plugin-import-next@4.2.3"
   }
 }

@@ -3,6 +3,8 @@ const { withSentryConfig } = require("@sentry/nextjs/config");
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Next 15's built-in ESLint runner does not support ESLint 10; npm prebuild runs the CLI.
+  eslint: { ignoreDuringBuilds: true },
   images: {
     domains: ['i.ytimg.com', 'localhost'],
   },
