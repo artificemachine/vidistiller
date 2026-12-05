@@ -414,3 +414,8 @@ docker compose up -d api celery_worker
 This starts `api`, `celery_worker`, `postgres`, and `redis` — everything needed for the full backend pipeline without the frontend or pgAdmin.
 
 > **Note:** Without the `celery_worker`, the API can still receive requests and create jobs, but no background processing (video downloads, transcription, document generation) will happen.
+
+### Frontend lint dependencies
+
+- [ESLint Plugins](https://github.com/eslint-plugin/eslint-plugins), MIT: React and accessibility plugin forks compatible with ESLint 10.
+- [ESLint Interlace](https://github.com/ofri-peretz/eslint), MIT: the import plugin compatible with ESLint 10.
