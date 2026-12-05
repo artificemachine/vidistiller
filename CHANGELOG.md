@@ -851,3 +851,4 @@ All notable changes to this project will be documented in this file.
 - Update frontend dependency resolutions to address high and critical audit findings.
 - Update frontend monitoring and lint dependencies, retaining restrictive Sentry data collection defaults.
 - Upgrade frontend linting to ESLint 10 and run the lint gate in CI and before production builds.
+- Resolve ESLint plugin peer dependencies with compatible replacements and verify strict installation.
