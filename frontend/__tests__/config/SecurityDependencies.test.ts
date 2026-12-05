@@ -29,7 +29,7 @@ function versionAtLeast(actual: Version, minimum: Version): boolean {
 describe('security-sensitive frontend dependencies', () => {
   it.each([
     ['next', '15.5.28', 15],
-    ['@sentry/nextjs', '10.75.2', 10],
+    ['@sentry/nextjs', '11.23.0', 11],
   ])('%s stays on its supported major at the patched minimum', (name, minimum, major) => {
     const manifestRange = manifest.dependencies[name];
     const lockRange = lockfile.packages[''].dependencies[name];
