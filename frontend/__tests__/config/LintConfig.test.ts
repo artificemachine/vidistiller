@@ -14,4 +14,14 @@ describe('frontend lint gate', () => {
     const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
     expect(manifest.scripts.prebuild).toBe('npm run lint');
   });
+
+  it('detects accessibility and React errors with the compatibility plugins', async () => {
+    const [result] = await new ESLint().lintText(
+      'export default function Sample() { return <><img src="x" />{[1, 2].map(x => <div>{x}</div>)}</>; }',
+      { filePath: 'app/lint-fixture.tsx' },
+    );
+    const rules = result.messages.map((message) => message.ruleId);
+    expect(rules).toContain('jsx-a11y/alt-text');
+    expect(rules).toContain('react/jsx-key');
+  });
 });

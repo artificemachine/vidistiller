@@ -90,7 +90,7 @@ jobs:
           node-version: '22'
 
       - name: Install frontend deps
-        run: cd frontend && npm ci
+        run: cd frontend && npm ci --strict-peer-deps
 
       - name: Lint frontend
         run: cd frontend && npm run lint
