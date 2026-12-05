@@ -1,5 +1,4 @@
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -178,16 +177,17 @@ def test_first_push_scans_all_history_reachable_from_after(tmp_path: Path) -> No
     assert scan.returncode == 1, scan.stdout + scan.stderr
 
 
-def test_missing_nonzero_before_commit_fails_explicitly(tmp_path: Path) -> None:
+def test_missing_before_commit_scans_full_reachable_history(tmp_path: Path) -> None:
     repo, _baseline = _repository(tmp_path)
-    after = _git(repo, "rev-parse", "HEAD")
+    _introduced, after = _add_and_remove_marker(repo)
     missing = "a" * 40
 
     result = _event_range(repo, "push", missing, after)
 
-    assert result.returncode != 0
-    assert "before" in result.stderr.lower()
-    assert re.search(r"[0-9a-f]{40}", result.stderr)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == after
+    scan = _scan_history(repo, result.stdout.strip())
+    assert scan.returncode == 1, scan.stdout + scan.stderr
 
 
 def test_push_commit_ids_are_validated(tmp_path: Path) -> None:
