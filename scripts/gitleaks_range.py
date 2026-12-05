@@ -29,7 +29,9 @@ def _push_range(before: str, after: str) -> str:
     _require_commit(after, "after")
     if before == ZERO_SHA:
         return after
-    _require_commit(before, "before")
+    if _git("cat-file", "-e", f"{before}^{{commit}}").returncode != 0:
+        print("Previous commit unavailable; scanning the full reachable history.", file=sys.stderr)
+        return after
     return f"{before}..{after}"
 
 

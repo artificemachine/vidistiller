@@ -134,7 +134,6 @@ jobs:
         env:
           E2E_BASE_URL: http://localhost:3000
           E2E_TEST_USERNAME: e2e_testuser
-          E2E_TEST_PASSWORD: REDACTED_NAMED_VALUE
           E2E_TEST_EMAIL: e2e_testuser@example.com
           NODE_PATH: ${{ github.workspace }}/frontend/node_modules
         run: cd e2e && ../frontend/node_modules/.bin/playwright test --reporter=github
