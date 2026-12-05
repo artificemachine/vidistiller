@@ -849,3 +849,4 @@ All notable changes to this project will be documented in this file.
 - Scan complete reachable history when the previous push commit is unavailable.
 - Restore the shared end-to-end authentication fixture and remove machine-specific documentation paths.
 - Update frontend dependency resolutions to address high and critical audit findings.
+- Update frontend monitoring and lint dependencies, retaining restrictive Sentry data collection defaults.
