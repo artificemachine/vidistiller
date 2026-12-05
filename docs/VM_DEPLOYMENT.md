@@ -210,8 +210,8 @@ curl http://localhost:11434/api/tags
 su - appuser
 
 # Create application directory
-mkdir -p /home/appuser/apps
-cd /home/appuser/apps
+mkdir -p "$HOME/apps"
+cd "$HOME/apps"
 
 # Clone repository
 git clone https://github.com/artificemachine/vidistiller.git
@@ -383,9 +383,9 @@ Expected tables:
 
 ## Release Promotion Approval
 
-The `promote-release.yml` workflow checks the GitHub `production` environment before it can log in to Docker Hub or publish image tags. Its approval job references that environment, so GitHub pauses the job for an eligible reviewer before its validation step runs. The step then reads the environment through the GitHub API using the job token's `Actions: read` permission and fails closed unless the response contains a required-reviewers rule with one to six valid users or teams and an explicit boolean `prevent_self_review` setting.
+The `promote-release.yml` workflow checks the GitHub `production` environment before it can log in to Docker Hub or publish image tags. Its approval job references that environment, so GitHub pauses the job for an eligible reviewer before its validation step runs. The step then reads the environment through the GitHub API using the job token's `Actions: read` permission and fails closed unless the response contains a required-reviewers rule with one to six valid users or teams and `prevent_self_review` enabled.
 
-The owner has chosen a single-operator review policy. The proposed production environment configuration uses one eligible user reviewer and `prevent_self_review: false`; this lets that sole operator approve a run they started and does not provide independent review. Required reviewers must have at least read access to the repository. The repository owner must apply and verify the proposed environment configuration before promotion is enabled; this implementation does not configure GitHub. Until a valid required-reviewers rule and explicit boolean self-review setting exist, promotion fails before Docker login and image publication.
+Before enabling promotion, the repository owner must configure the `production` environment with an eligible user or team reviewer and enable **Prevent self-review** where the setting is supported. Required reviewers must have at least read access to the repository. The owner must verify the saved environment configuration in repository settings; this implementation does not configure GitHub. Until that external configuration exists, promotion fails before Docker login and image publication.
 
 The existing `deploy-production` job also references the `production` environment. GitHub therefore requests a second approval after image tags are published and before the VM deployment begins. The first approval gates registry publication; the second gates deployment.
 
@@ -402,6 +402,20 @@ Create a systemd service to automatically start the application on boot:
 sudo vim /etc/systemd/system/vidistiller.service
 ```
 
+Resolve the home directory of the account named in the unit's `User=` setting
+before saving the service file. Use the printed absolute path to replace
+`__VIDISTILLER_APP_DIR__` in `WorkingDirectory=`.
+
+```bash
+service_user='SERVICE_ACCOUNT'
+service_home=$(getent passwd "$service_user" | cut -d: -f6)
+if [[ "$service_home" = /* && -d "$service_home/apps/vidistiller" ]]; then
+    printf '%s\n' "$service_home/apps/vidistiller"
+else
+    printf 'Set SERVICE_ACCOUNT to the account in User= and check its application directory.\n' >&2
+fi
+```
+
 **Service file content:**
 
 ```ini
@@ -413,7 +427,7 @@ After=docker.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-WorkingDirectory=/home/appuser/apps/vidistiller
+WorkingDirectory="__VIDISTILLER_APP_DIR__"
 ExecStart=/usr/bin/docker compose up -d
 ExecStop=/usr/bin/docker compose down
 User=appuser
@@ -617,10 +631,13 @@ htop
 
 ### 4. Automated Health Check Script
 
+Run this section in a login shell for the service account. Install the cron
+entry in that account's crontab so `$HOME` continues to refer to its home.
+
 Create a health check script:
 
 ```bash
-vim /home/appuser/apps/vidistiller/scripts/health-check-production.sh
+vim "$HOME/apps/vidistiller/scripts/health-check-production.sh"
 ```
 
 ```bash
@@ -642,7 +659,7 @@ fi
 
 # Check containers
 echo "2. Container Status:"
-cd /home/appuser/apps/vidistiller
+cd "$HOME/apps/vidistiller"
 CONTAINERS=$(docker compose ps --services --filter "status=running" | wc -l)
 echo "   Running containers: $CONTAINERS/6"
 
@@ -701,13 +718,13 @@ echo "=== Health Check Complete ==="
 Make executable and set up cron:
 
 ```bash
-chmod +x /home/appuser/apps/vidistiller/scripts/health-check-production.sh
+chmod +x "$HOME/apps/vidistiller/scripts/health-check-production.sh"
 
-# Add to crontab (runs every 5 minutes)
+# Open the service account’s crontab (runs every 5 minutes)
 crontab -e
 
 # Add this line:
-*/5 * * * * /home/appuser/apps/vidistiller/scripts/health-check-production.sh >> /var/log/health-check.log 2>&1
+*/5 * * * * "$HOME/apps/vidistiller/scripts/health-check-production.sh" >> /var/log/health-check.log 2>&1
 ```
 
 ---
@@ -830,9 +847,12 @@ docker inspect <container_name> | grep -A 10 Health
 
 ### 1. Application Updates
 
+Run the application commands in this section in a login shell for the
+service account.
+
 ```bash
 # Pull latest code
-cd /home/appuser/apps/vidistiller
+cd "$HOME/apps/vidistiller"
 git pull origin main
 
 # Rebuild containers
@@ -850,21 +870,24 @@ docker compose exec api alembic upgrade head
 
 ### 2. Database Backups
 
+Create and run the backup script as the service account. Use that account's
+crontab so scheduled backups use the same `$HOME` as manual runs.
+
 Create automated backup script:
 
 ```bash
-vim /home/appuser/scripts/backup-database.sh
+vim "$HOME/scripts/backup-database.sh"
 ```
 
 ```bash
 #!/bin/bash
 # Database Backup Script
 
-BACKUP_DIR="/home/appuser/backups/postgres"
+BACKUP_DIR="$HOME/backups/postgres"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 BACKUP_FILE="$BACKUP_DIR/tutorial_db_$TIMESTAMP.sql"
 
-mkdir -p $BACKUP_DIR
+mkdir -p "$BACKUP_DIR"
 
 # Backup database
 docker compose exec -T postgres pg_dump -U tutorial_user tutorial_db > $BACKUP_FILE
@@ -873,7 +896,7 @@ docker compose exec -T postgres pg_dump -U tutorial_user tutorial_db > $BACKUP_F
 gzip $BACKUP_FILE
 
 # Keep only last 7 days of backups
-find $BACKUP_DIR -name "*.sql.gz" -mtime +7 -delete
+find "$BACKUP_DIR" -name "*.sql.gz" -mtime +7 -delete
 
 echo "Backup completed: ${BACKUP_FILE}.gz"
 ```
@@ -881,13 +904,13 @@ echo "Backup completed: ${BACKUP_FILE}.gz"
 Make executable and schedule:
 
 ```bash
-chmod +x /home/appuser/scripts/backup-database.sh
+chmod +x "$HOME/scripts/backup-database.sh"
 
-# Add to crontab (daily at 2 AM)
+# Open the service account’s crontab (daily at 2 AM)
 crontab -e
 
 # Add:
-0 2 * * * /home/appuser/scripts/backup-database.sh >> /var/log/database-backup.log 2>&1
+0 2 * * * "$HOME/scripts/backup-database.sh" >> /var/log/database-backup.log 2>&1
 ```
 
 ### 3. Log Rotation
@@ -977,9 +1000,11 @@ Use this checklist when deploying:
 
 ## Quick Reference Commands
 
+Run these commands from a login shell for the service account.
+
 ```bash
 # Start application
-cd /home/appuser/apps/vidistiller
+cd "$HOME/apps/vidistiller"
 docker compose up -d
 
 # Stop application
