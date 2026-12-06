@@ -247,9 +247,9 @@ DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}
 REDIS_PORT=6379
 REDIS_URL=redis://redis:6379/0
 
-# Ollama Configuration (host.docker.internal resolves to the VM host)
+# Ollama Configuration (ollama-host resolves to the VM host)
 OLLAMA_PORT=11434
-OLLAMA_BASE_URL=http://host.docker.internal:11434
+OLLAMA_BASE_URL=http://ollama-host:11434
 
 # API Configuration
 API_PORT=8000
@@ -285,7 +285,7 @@ MAX_WORKERS=4
 # Generate JWT secret key. Use 48, not 32: the 64-char output clears the
 # length threshold above which the character-composition rules are waived,
 # so it is accepted every time rather than depending on the random draw.
-python3 -c "import secrets; print('JWT_SECRET_KEY=' + secrets.token_urlsafe(48))"
+python3 -c 'import secrets; print("JWT_SECRET_KEY", secrets.token_urlsafe(48), sep=chr(61))'
 
 # Generate database password
 openssl rand -base64 32
@@ -302,7 +302,7 @@ To let containers reach services running directly on the VM host, add a
 `host-gateway` mapping:
 
 ```bash
-# Edit docker-compose.yml to add host.docker.internal mapping
+# Edit docker-compose.yml to add ollama-host mapping
 vim docker-compose.yml
 ```
 
@@ -312,7 +312,7 @@ Add this to the `api` service:
 api:
   # ... existing configuration ...
   extra_hosts:
-    - "host.docker.internal:host-gateway"  # Required for Ollama access from container
+    - "ollama-host:host-gateway"  # Required for Ollama access from container
 ```
 
 Also add to `celery_worker` service:
@@ -321,7 +321,7 @@ Also add to `celery_worker` service:
 celery_worker:
   # ... existing configuration ...
   extra_hosts:
-    - "host.docker.internal:host-gateway"
+    - "ollama-host:host-gateway"
 ```
 
 ### 5. Build and Start Services
@@ -767,7 +767,7 @@ sudo netstat -tulpn | grep 11434
 curl http://localhost:11434/api/tags
 
 # Test from container
-docker compose exec api curl http://host.docker.internal:11434/api/tags
+docker compose exec api curl http://ollama-host:11434/api/tags
 ```
 
 #### 3. Database connection errors
